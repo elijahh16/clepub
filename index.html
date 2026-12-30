@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (Serif), Caveat (Handwriting), Space Mono (Typewriter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#FDFBF3',
+                        'paper-dark': '#F3EEE0',
+                        ink: '#1D1D1D',
+                        mustard: '#E5B23A',
+                        tealish: '#3C7A7A',
+                        tomato: '#D6453A',
+                        highlighter: '#FFF176',
+                        tape: 'rgba(242, 232, 201, 0.78)',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        hand: ['"Caveat"', 'cursive'],
+                        mono: ['"Space Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Notebook dot-grid paper background */
+        .bg-notebook {
+            background-color: #FDFBF3;
+            background-image: radial-gradient(rgba(29, 29, 29, 0.14) 1px, transparent 0);
+            background-size: 22px 22px;
+        }
+
+        /* Hand-drawn / zine border & offset solid shadow */
+        .zine-box {
+            border: 2.5px solid #1D1D1D;
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            box-shadow: 5px 5px 0px #1D1D1D;
+        }
+
+        .zine-btn {
+            border: 2.5px solid #1D1D1D;
+            border-radius: 12px 25px 10px 22px / 20px 10px 25px 12px;
+            box-shadow: 4px 4px 0px #1D1D1D;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .zine-btn:hover {
+            transform: translate(-2px, -2px) rotate(-1deg);
+            box-shadow: 6px 6px 0px #1D1D1D;
+        }
+
+        .zine-btn:active {
+            transform: translate(2px, 2px) rotate(0deg);
+            box-shadow: 1px 1px 0px #1D1D1D;
+        }
+
+        /* Masking tape strip */
+        .masking-tape {
+            position: absolute;
+            width: 84px;
+            height: 24px;
+            background: rgba(235, 224, 185, 0.82);
+            border-left: 1px dashed rgba(29, 29, 29, 0.18);
+            border-right: 1px dashed rgba(29, 29, 29, 0.18);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Slightly crooked CSS book cover */
+        .book-cover {
+            position: relative;
+            border: 2.5px solid #1D1D1D;
+            box-shadow:
+                inset 5px 0 0 rgba(0, 0, 0, 0.2),
+                6px 7px 0px #1D1D1D;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+
+        .book-card:hover .book-cover {
+            transform: translateY(-8px) rotate(-2.5deg) scale(1.02);
+            box-shadow:
+                inset 5px 0 0 rgba(0, 0, 0, 0.2),
+                10px 13px 0px #1D1D1D;
+        }
+
+        .book-spine-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 11px;
+            width: 2px;
+            background: rgba(29, 29, 29, 0.35);
+        }
+
+        /* Rubber stamp effect */
+        .rubber-stamp {
+            border: 3px double #D6453A;
+            color: #D6453A;
+            transform: rotate(-11deg);
+            box-shadow: inset 0 0 0 1px rgba(214, 69, 58, 0.25);
+        }
+
+        /* Highlighter swipe */
+        .highlight {
+            background: linear-gradient(104deg, rgba(255, 241, 118, 0) 0.9%, rgba(255, 241, 118, 0.95) 2.4%, rgba(255, 241, 118, 0.85) 95%, rgba(255, 241, 118, 0) 98%);
+            padding: 0 0.2em;
+            border-radius: 3px;
+        }
+
+        /* Toast pop-in */
+        @keyframes popIn {
+            0% {
+                transform: translateY(20px) rotate(-2deg) scale(0.9);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateY(0) rotate(1deg) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .toast-show {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
+</head>
+
+<body class="bg-notebook text-ink font-serif antialiased selection:bg-highlighter selection:text-ink overflow-x-hidden">
+
+    <!-- 1. Sticky Navigation Bar -->
+    <header class="sticky top-0 z-40 w-full bg-paper/95 backdrop-blur-sm border-b-[2.5px] border-ink">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-center">
+            <!-- Lopsided Brand Wordmark -->
+            <a href="#top" class="flex items-center gap-2.5 group">
+                <div class="leading-none">
+                    <span class="font-serif text-xl sm:text-2xl font-black tracking-tight text-ink block transform">
+                        CLE <span class="font-hand text-2xl sm:text-3xl text-tealish font-bold">Publishing</span>
+                    </span>
+                </div>
+            </a>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- 2. Hero Section -->
+        <section
+            class="relative pt-16 pb-24 sm:pt-24 sm:pb-32 overflow-hidden border-b-[2.5px] border-ink border-dashed">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 grid lg:grid-cols-12 gap-14 items-center">
+
+                <!-- Hero Text -->
+                <div class="lg:col-span-7 space-y-7 relative">
+                    <h1
+                        class="font-serif text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.12] tracking-tight text-ink">
+                        Books You Didn't Know You Needed.
+                    </h1>
+
+                    <p class="font-mono text-sm sm:text-base text-ink/80 leading-relaxed max-w-2xl">
+                        We here at CLE Publishing are in the business of <span class="highlight font-bold">changing
+                            lives</span> through our impressive comedy books set in sprawling fictional worlds that
+                        vaguly (but actually heavily) resemble Earth.
+                    </p>
+
+                    <div class="font-hand text-xl text-tealish font-bold transform -rotate-1">
+                        *Any real life portrayal of people is completely by accident but also very on purpose.
+                    </div>
+
+                    <div class="pt-3 flex flex-wrap items-center gap-4">
+                        <a href="#catalogue"
+                            class="zine-btn inline-flex items-center justify-center px-7 py-3.5 bg-tomato text-paper font-mono text-sm font-bold uppercase tracking-wide">
+                            Browse the Books
+                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                            </svg>
+                        </a>
+                        <a href="#about"
+                            class="zine-btn inline-flex items-center justify-center px-6 py-3.5 bg-paper text-ink font-mono text-sm font-bold uppercase tracking-wide">
+                            Who Did This?
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Hero Decorative Crooked Book Stack -->
+                <div class="lg:col-span-5 relative flex justify-center lg:justify-end pt-6 lg:pt-0">
+                    <div class="relative w-72 sm:w-80 h-96">
+                        <!-- Masking tape on top -->
+                        <div class="masking-tape -top-3 left-20 transform rotate-3"></div>
+
+                        <!-- Back book -->
+                        <div
+                            class="absolute -left-6 sm:-left-10 top-10 w-52 sm:w-56 h-72 sm:h-80 rounded-r-md rounded-l-sm bg-mustard text-ink p-5 flex flex-col justify-between border-[2.5px] border-ink shadow-[5px_5px_0_#1D1D1D] transform -rotate-12">
+                            <div class="book-spine-line"></div>
+                            <div class="pl-3 flex justify-between items-start font-mono text-[10px]">
+                                <span class="uppercase font-bold">Allegedly True</span>
+                            </div>
+                            <div class="pl-3 space-y-3">
+                                <h2 class="font-serif text-2xl sm:text-3xl leading-tight font-black">How to Become the
+                                    Best Authors in the World</h2>
+                                <p class="font-mono text-xs uppercase tracking-wider text-paper/90">By Us</p>
+                            </div>
+                        </div>
+
+                        <!-- Front book -->
+                        <div
+                            class="absolute right-0 top-0 w-60 sm:w-64 h-80 sm:h-96 rounded-r-md rounded-l-sm bg-tealish text-paper p-6 flex flex-col justify-between border-[2.5px] border-ink shadow-[7px_8px_0_#1D1D1D] transform rotate-3">
+                            <div class="book-spine-line"></div>
+                            <div class="pl-3 flex justify-between items-start font-mono text-[10px]">
+                                <span class="uppercase font-bold">Allegedly True</span>
+                            </div>
+                            <div class="pl-3 space-y-3">
+                                <h2 class="font-serif text-2xl sm:text-3xl leading-tight font-black">How to Become the
+                                    Best Authors in the World</h2>
+                                <p class="font-mono text-xs uppercase tracking-wider text-paper/90">By Us</p>
+                            </div>
+
+                            <!-- Fake round sticker -->
+                            <div
+                                class="absolute -bottom-5 -left-6 w-24 h-24 rounded-full bg-highlighter text-ink border-2 border-ink shadow-[3px_3px_0_#1D1D1D] flex flex-col items-center justify-center text-center p-2 transform -rotate-12">
+                                <span class="font-hand text-lg font-bold leading-none">Our 100% true memoir!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. About Section -->
+        <section id="about" class="py-20 sm:py-28 bg-paper-dark/80 border-b-[2.5px] border-ink border-dashed relative">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <div class="grid lg:grid-cols-12 gap-12 items-start">
+
+                    <!-- Left Narrative Column -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div
+                            class="inline-block font-mono text-xs font-bold uppercase tracking-widest bg-ink text-paper px-3 py-1 transform -rotate-1">
+                            Our Origin Story (Sort Of)
+                        </div>
+                        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-black leading-tight text-ink">
+                            An
+                            <span class="relative inline-block">
+                                <span
+                                    class="line-through decoration-tomato decoration-4 opacity-55">Award-Winning</span>
+                                <span
+                                    class="font-hand text-tomato text-2xl sm:text-3xl font-bold absolute -top-6 left-1 transform -rotate-3 whitespace-nowrap">
+                                    Award-Adjacent
+                                </span>
+                            </span>
+                            publishing house.
+                        </h2>
+                        <div class="space-y-4 font-mono text-sm sm:text-base text-ink/85 leading-relaxed">
+                            <p>
+                                CLE Publishing started in 2024 when three friends decided to try their hand at writing a
+                                blind, popcorn comedy book based on our own childhood manuscript.
+                            </p>
+                            <p>
+                                Since then, we've continued to write a total of 6 novels spanning vastly different
+                                genres, but with the same tasteful humor.
+                            </p>
+                        </div>
+
+                        <!-- Silly Stats Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-5 pt-6">
+                            <div class="zine-box bg-paper p-4 transform -rotate-1">
+                                <p class="font-serif text-3xl sm:text-4xl font-black text-tealish">3</p>
+                                <p class="font-mono text-[11px] font-bold uppercase mt-1 leading-snug">Guys</p>
+                            </div>
+                            <div class="zine-box bg-paper p-4 transform rotate-2">
+                                <p class="font-serif text-3xl sm:text-4xl font-black text-tomato">6</p>
+                                <p class="font-mono text-[11px] font-bold uppercase mt-1 leading-snug">Books</p>
+                            </div>
+                            <div class="zine-box bg-paper p-4 transform -rotate-2">
+                                <p class="font-serif text-3xl sm:text-4xl font-black text-ink">1</p>
+                                <p class="font-mono text-[11px] font-bold uppercase mt-1 leading-snug">Dud</p>
+                            </div>
+                            <div class="zine-box bg-mustard p-4 transform rotate-1">
+                                <p class="font-serif text-3xl sm:text-4xl font-black text-ink">0</p>
+                                <p class="font-mono text-[11px] font-bold uppercase mt-1 leading-snug">Pulitzers (Yet)
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Sticky-Note "Editor's Note" Column -->
+                    <div class="lg:col-span-5 flex justify-center lg:justify-end pt-4 lg:pt-12">
+                        <div
+                            class="relative w-full max-w-sm bg-highlighter border-[2.5px] border-ink shadow-[7px_7px_0_#1D1D1D] p-7 transform rotate-2">
+                            <!-- Masking Tape -->
+                            <div class="masking-tape -top-3.5 left-1/2 -translate-x-1/2 transform -rotate-3"></div>
+                            <p class="font-hand text-2xl sm:text-3xl font-bold leading-snug text-ink mb-4">
+                                We understand its very intimidating being around us, but we promise we, too, were once a
+                                plebeian like you.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Interactive Catalogue Section -->
+        <section id="catalogue" class="py-20 sm:py-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <!-- Header & Filter Tabs -->
+                <div
+                    class="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b-[2.5px] border-ink border-dashed">
+                    <div class="space-y-3 max-w-xl">
+                        <span class="font-mono text-xs font-bold uppercase tracking-widest text-tomato">
+                            The Catalogue (Limited Quantities, Unlimited Value)
+                        </span>
+                        <h2 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-black text-ink">
+                            Books We Actually Made
+                        </h2>
+                        <p class="font-mono text-sm text-ink/75">
+                            Click any cover to read.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Book Grid -->
+                <div id="book-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-16 pt-14">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Footer -->
+        <footer id="contact" class="bg-ink text-paper py-5 border-t-[4px] border-mustard relative">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+                <div
+                    class="pt-8 flex flex-col sm:flex-row items-center justify-between font-mono text-[11px] text-paper/60 text-center sm:text-left">
+                    <p>&copy; 2026 CLE Publishing.</p>
+                    <p>We love all of our fans but we specifically love you just a tad more.</p>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Book Detail Modal -->
+    <div id="book-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/70 backdrop-blur-xs opacity-0 transition-opacity duration-200"
+        role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="relative w-full max-w-3xl bg-paper border-[3px] border-ink shadow-[10px_10px_0_#1D1D1D] rounded-xl overflow-hidden transform scale-95 transition-transform duration-200"
+            id="modal-panel">
+            <!-- Close Button -->
+            <button id="close-modal" aria-label="Close book details"
+                class="absolute top-4 right-4 z-10 w-10 h-10 bg-tomato text-paper border-2 border-ink shadow-[2px_2px_0_#1D1D1D] rounded-full flex items-center justify-center font-mono font-bold hover:scale-105 transition-transform">
+                X
+            </button>
+
+            <div class="grid md:grid-cols-12">
+                <!-- Modal Cover Preview -->
+                <div
+                    class="md:col-span-5 bg-paper-dark p-8 flex items-center justify-center border-b-[2.5px] md:border-b-0 md:border-r-[2.5px] border-ink border-dashed relative">
+                    <div class="masking-tape top-3 left-6 transform -rotate-6"></div>
+                    <div id="modal-cover"
+                        class="book-cover w-44 sm:w-48 aspect-[2/3] rounded-r-md rounded-l-sm p-5 flex flex-col justify-between transform -rotate-2">
+                        <div class="book-spine-line"></div>
+                        <span id="modal-cover-genre"
+                            class="font-mono text-[9px] font-bold uppercase tracking-wider opacity-90 pl-2"></span>
+                        <div class="pl-2 space-y-2">
+                            <h4 id="modal-cover-title" class="font-serif text-xl font-black leading-tight"></h4>
+                        </div>
+                        <span class="font-mono text-[8px] uppercase opacity-75 pl-2">CLE Publishing</span>
+                    </div>
+                </div>
+
+                <!-- Modal Text Content -->
+                <div class="md:col-span-7 p-7 sm:p-9 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-2 font-mono text-xs uppercase font-bold">
+                            <span id="modal-genre" class="bg-highlighter px-2 py-0.5 border border-ink"></span>
+                            <span id="modal-year" class="text-ink/65"></span>
+                        </div>
+                        <div>
+                            <h3 id="modal-title"
+                                class="font-serif text-2xl sm:text-3xl font-black text-ink leading-tight"></h3>
+                        </div>
+                        <p id="modal-synopsis" class="font-mono text-xs sm:text-sm text-ink/85 leading-relaxed"></p>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <a id="read-now-btn" href="#" target="_blank" rel="noopener noreferrer"
+                            class="zine-btn flex-1 px-5 py-3 bg-mustard text-ink font-mono text-xs font-bold uppercase tracking-wide text-center">
+                            Read Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Playful Toast Message -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 z-50 hidden max-w-xs bg-highlighter text-ink border-[2.5px] border-ink shadow-[5px_5px_0_#1D1D1D] px-5 py-3.5 rounded-lg font-mono text-xs font-bold">
+        🛒 Added to your imaginary cart! Your wallet is safe.
+    </div>
+
+    <script>
+        // Quirky Comedy Catalogue Data
+        const books = [
+            {
+                id: 1,
+                title: "Contourism",
+                genre: "Contourism #1",
+                year: "2024",
+                sticker: "The OG <3",
+                tilt: "-rotate-2",
+                blurb: "Totally not the Hunger Games.",
+                synopsis: "Drafted into a televised fight to the death where pros and cons collide for survival, Tommy is thrust from quiet routines into a ruthless arena. With allies falling, old grudges resurfacing, and a corrupt political machine pulling the strings, winning may cost him everything he cares about. In a game built on spectacle, survival is only the beginning.",
+                coverClass: "bg-tealish text-paper",
+                readerUrl: "contourism.html"
+            },
+            {
+                id: 2,
+                title: "ConTWOism",
+                genre: "Contourism #2",
+                year: "2024",
+                sticker: "We did write this...",
+                tilt: "rotate-2",
+                blurb: "It's like the first one but bigger.",
+                synopsis: "The arena may have left scars, but the fight is far from over. Greg is pulled into an underground resistance against a decaying regime as old rivals return, alliances fracture, and massive threats converge on Colosseum City. To keep the rebellion alive, he will have to navigate betrayal, absurdity, and all-out war.",
+                coverClass: "bg-mustard text-ink",
+                readerUrl: "contwoism.html"
+            },
+            {
+                id: 3,
+                title: "ConTWOism TWO: The Sequel",
+                genre: "Contourism #3",
+                year: "2025",
+                sticker: "Changed lives",
+                tilt: "-rotate-1",
+                blurb: "The deeply emotional epic conclusion of the best trilogy ever written.",
+                synopsis: "Revolution is messy, and holding onto power proves even harder than taking it. As new factions rise, old loyalties curdle, and fragile truces threaten to detonate, Greg is forced to confront what kind of leader, and what kind of person, he actually wants to be. Peace might require a miracle, or at least a very bad idea.",
+                coverClass: "bg-[#6C4A7A] text-paper",
+                readerUrl: "contwoism2.html"
+            },
+            {
+                id: 4,
+                title: "Invisible Man",
+                genre: "Invisible Man #1",
+                year: "2025",
+                sticker: "Frequent #2 Pick",
+                tilt: "rotate-1",
+                blurb: "Being BAD is GOOD.",
+                synopsis: "After a disastrous birthday blowout drives him out of Pizza Town and straight into a crash, Papa Pie wakes up in a world where nothing makes sense. Forced into the Bad School, a brutal academy ruled by monsters, shifting loyalties, and impossible odds, he has to figure out how to belong without losing himself.",
+                coverClass: "bg-ink text-paper",
+                readerUrl: "invisible.html"
+            },
+            {
+                id: 5,
+                title: "Ted and the MAMMOTH Mystery",
+                genre: "MAMMOTH Mystery #1",
+                year: "2026",
+                sticker: "Frequent #1 Pick",
+                tilt: "-rotate-2",
+                blurb: "The classic whodunit mystery.",
+                synopsis: "When Professor Grey is murdered at Saint Cordelia Hospital, Ted Smith refuses to let the authorities pin the blame on the wrong person. Armed with a stolen evidence weapon, questionable instincts, and a rotating cast of coworkers who are all somehow suspects, Ted launches an unhinged investigation. Between banana-fueled interrogations, hospital politics, and escalating chaos, he will have to survive his own team if he wants to uncover the truth.",
+                coverClass: "bg-[#D97736] text-paper",
+                readerUrl: "ted.html"
+            },
+            {
+                id: 6,
+                title: "LOVE on Shaky Grounds",
+                genre: "MAMMOTH Mystery #2",
+                year: "2026",
+                sticker: "Newest addition!",
+                tilt: "rotate-2",
+                blurb: "The impressive prequel to Ted and the MAMMOTH Mystery.",
+                synopsis: "Returning to her home of Stinky Sinkholes for Christmas, Julia is thrusted into an increasing hostile political climate that breaks out into all-out war. To only make matters worse, Julia meets Ted, a SEXY man who threatens the safety of her engagement.",
+                coverClass: "bg-tomato text-paper",
+                readerUrl: "love.html"
+            }
+        ];
+
+        const bookGrid = document.getElementById('book-grid');
+
+        function renderBooks(filter = 'All') {
+            const filtered = filter === 'All' ? books : books.filter(b => b.genre === filter);
+            bookGrid.innerHTML = '';
+
+            filtered.forEach(book => {
+                const card = document.createElement('article');
+                card.className = 'book-card group cursor-pointer flex flex-col relative';
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', `View details for ${book.title}`);
+
+                card.innerHTML = `
+                    <div class="relative bg-paper-dark border-[2.5px] border-ink shadow-[5px_5px_0_#1D1D1D] rounded-lg p-8 flex items-center justify-center mb-5 ${book.tilt} group-hover:rotate-0 transition-transform duration-200">
+                        <div class="masking-tape -top-3 left-1/2 -translate-x-1/2 transform rotate-2"></div>
+                        <div class="book-cover ${book.coverClass} w-44 aspect-[2/3] rounded-r-md rounded-l-sm p-5 flex flex-col justify-between relative">
+                            <div class="book-spine-line"></div>
+                            <span class="font-mono text-[9px] font-bold uppercase tracking-wider opacity-90 pl-2">${book.genre}</span>
+                            <div class="pl-2 space-y-2">
+                                <h3 class="font-serif text-lg font-black leading-tight">${book.title}</h3>
+                            </div>
+                            <span class="font-mono text-[8px] uppercase opacity-75 pl-2">CLE Publishing</span>
+                            <!-- Crooked sticker badge -->
+                            <span class="absolute -bottom-3 -right-4 bg-highlighter text-ink font-hand text-base font-bold px-2.5 py-0.5 border-2 border-ink shadow-[2px_2px_0_#1D1D1D] transform rotate-6 whitespace-nowrap">
+                                ${book.sticker}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 flex-1 flex flex-col justify-between px-1">
+                        <div>
+                            <div class="flex items-center justify-between font-mono text-[11px] uppercase font-bold text-tomato mb-1">
+                                <span>${book.genre}</span>
+                                <span class="text-ink/60">${book.year}</span>
+                            </div>
+                            <h3 class="font-serif text-2xl font-black text-ink group-hover:text-tealish transition-colors leading-snug">${book.title}</h3>
+                            <p class="font-mono text-xs text-ink/80 leading-relaxed mt-2">${book.blurb}</p>
+                        </div>
+                        <span class="inline-flex items-center font-mono text-xs font-bold uppercase text-ink underline decoration-mustard decoration-4 underline-offset-4 mt-3">
+                            Read the Blurb →
+                        </span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => openModal(book));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openModal(book);
+                    }
+                });
+
+                bookGrid.appendChild(card);
+            });
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('book-modal');
+        const modalPanel = document.getElementById('modal-panel');
+        const closeModalBtn = document.getElementById('close-modal');
+        const toast = document.getElementById('toast');
+        const readNowBtn = document.getElementById('read-now-btn');
+
+        let toastTimer = null;
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.remove('toast-show');
+            void toast.offsetWidth; // trigger reflow
+            toast.classList.add('toast-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function openModal(book) {
+            document.getElementById('modal-genre').textContent = book.genre;
+            document.getElementById('modal-year').textContent = book.year;
+            document.getElementById('modal-title').textContent = book.title;
+            document.getElementById('modal-synopsis').textContent = book.synopsis;
+            readNowBtn.href = book.readerUrl || '#';
+
+            const modalCover = document.getElementById('modal-cover');
+            modalCover.className = `book-cover w-44 sm:w-48 aspect-[2/3] rounded-r-md rounded-l-sm p-5 flex flex-col justify-between transform -rotate-2 ${book.coverClass}`;
+            document.getElementById('modal-cover-genre').textContent = book.genre;
+            document.getElementById('modal-cover-title').textContent = book.title;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modalPanel.classList.remove('scale-95');
+            });
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0');
+            modalPanel.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }, 200);
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+
+        // Initial render
+        renderBooks('All');
+    </script>
+</body>
+
+</html>

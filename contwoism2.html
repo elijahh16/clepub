@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sepia">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConTWOism TWO: The Sequel — Book Reader</title>
+  <style>
+    :root {
+      --bg: #f6f1e7; --surface: #fbf8f2; --surface-2: #ede5d5;
+      --text: #221f1b; --muted: #665e53; --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12); --border: rgba(34, 31, 27, 0.14);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08); --font-size: 18px; --measure: 68ch;
+    }
+    [data-theme="light"] {
+      --bg: #f4f5f7; --surface: #ffffff; --surface-2: #eef0f4;
+      --text: #181a1f; --muted: #5c6370; --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.1); --border: rgba(24, 26, 31, 0.12);
+    }
+    [data-theme="dark"] {
+      --bg: #121316; --surface: #191b20; --surface-2: #23262d;
+      --text: #eceae4; --muted: #a3a098; --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.16); --border: rgba(236, 234, 228, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Georgia", "Times New Roman", serif; line-height: 1.75; }
+    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; z-index: 100; }
+    .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; }
+    header.topbar {
+      position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 20px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font-family: system-ui, -apple-system, sans-serif;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .book-title-mini { font-weight: 700; font-size: 0.95rem; }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.85rem; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 58px); }
+    aside.toc {
+      position: sticky; top: 58px; height: calc(100vh - 58px); overflow-y: auto; padding: 20px 14px;
+      border-right: 1px solid var(--border); background: var(--surface); font-family: system-ui, -apple-system, sans-serif;
+    }
+    aside.toc.collapsed { display: none; }
+    .layout.toc-hidden { grid-template-columns: 1fr; }
+    .toc h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 8px 12px; }
+    .toc-item { display: block; width: 100%; text-align: left; background: transparent; border: none; border-radius: 8px; padding: 9px 10px; margin-bottom: 4px; font-size: 0.9rem; }
+    .toc-item:hover { background: var(--surface-2); }
+    .toc-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    main.reader { padding: 36px 24px 80px; }
+    .page-card {
+      max-width: calc(var(--measure) + 8ch); margin: 0 auto; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 56px); font-size: var(--font-size);
+    }
+    .cover-banner { text-align: center; padding: 24px 16px 36px; margin-bottom: 36px; border-bottom: 1px solid var(--border); }
+    .cover-banner .imprint { font-family: system-ui, sans-serif; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; }
+    .cover-banner h1 { margin: 10px 0 8px; font-size: clamp(2rem, 4.5vw, 3rem); }
+    .cover-banner .authors { color: var(--muted); }
+    .chapter-header { margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .chapter-kicker { font-family: system-ui, sans-serif; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .chapter-title { margin: 6px 0 0; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+    p { margin: 0 0 1.15em; text-indent: 1.4em; }
+    blockquote { margin: 1.4em 0; padding: 16px 20px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+    blockquote p { text-indent: 0; }
+    figure.scene-card { margin: 1.8em 0; padding: 18px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-2); text-align: center; font-family: system-ui, sans-serif; }
+    figure.scene-card .badge { display: inline-block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+    figure.scene-card figcaption { color: var(--muted); font-size: 0.9rem; }
+    .chapter-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); font-family: system-ui, sans-serif; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside.toc { position: fixed; left: 0; top: 58px; width: 270px; z-index: 60; box-shadow: var(--shadow); }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="toggleToc">☰ Chapters</button>
+      <span class="book-title-mini">ConTWOism TWO: The Sequel</span>
+    </div>
+    <div class="topbar-right">
+      <button id="fontDown">A-</button>
+      <button id="fontUp">A+</button>
+      <button data-theme-btn="light">Light</button>
+      <button data-theme-btn="sepia" class="active">Sepia</button>
+      <button data-theme-btn="dark">Dark</button>
+    </div>
+  </header>
+  <div class="layout" id="layout">
+    <aside class="toc" id="toc"><h2>Contents</h2><div id="tocList"></div></aside>
+    <main class="reader">
+      <article class="page-card">
+        <section class="cover-banner">
+          <div class="imprint">A CLE Publishing Release</div>
+          <h1>ConTWOism TWO: The Sequel</h1>
+          <div class="authors">By Cade Gregory, Lathan Gregory, Elijiah Hutchinson</div>
+        </section>
+        <div id="chapterContainer"></div>
+        <nav class="chapter-nav">
+          <button id="prevChapter">← Previous Chapter</button>
+          <span id="chapterCounter" style="align-self:center;color:var(--muted);font-size:0.9rem;"></span>
+          <button id="nextChapter">Next Chapter →</button>
+        </nav>
+      </article>
+    </main>
+  </div>
+  <script>
+    const BOOK = [
+      {
+        kicker: "Chapter 1",
+        title: "Love",
+        blocks: [
+          { type: "p", text: 'Greg sat in the corner of his house, the only spot where the cameras and microphones could not see him and he could truly be alone. Is Fred a bad ruler? Fred split power 51–49 with MrBeast, ended contourism, and established Fredcoin—yet surveillance, taxes, and the "no love law" quickly took hold.' },
+          { type: "scene", label: "Illustration", caption: "Fred seated at his desk inside the 900-floor FRED Tower." },
+          { type: "p", text: 'After confronting Fred over the taxes and love ban, Greg was thrown out of the window. MrBeast lassoed him mid-fall onto his plane, revealing a rebellion with Lilith and Barbara built around the Giant Blue Puma.' },
+          { type: "scene", label: "Illustration", caption: "The Giant Blue Puma leaps through city streets during the rebellion." }
+        ]
+      },
+      {
+        kicker: "Chapter 2",
+        title: "The Beginning of the End (of Power Hungry Men)",
+        blocks: [
+          { type: "p", text: 'Fred ordered Devian to assassinate Greg, but Barbara leaped from the chandelier to rescue him. Lilith rifted Greg and Barbara to the BLUE PUMA CLAN loot island, where Jimmy arranged 27 cyberbuses with Elon and reunited Greg with Sir Charles Denmark.' },
+          { type: "scene", label: "Illustration", caption: "A shadowy figure bursts through the tower glass as Fred falls." },
+          { type: "p", text: 'Lucius Thornblade arrived and hurled Fred from the 47th floor. Greg raced to stop ten nukes, managing nine before the tenth detonated in southern COLISEUM CITY—leaving Raisencloth sworn to vengeance.' }
+        ]
+      },
+      {
+        kicker: "Chapter 3",
+        title: "An Impulsive Decision",
+        blocks: [
+          { type: "p", text: 'At the 101st-floor summit, Raisencloth, MrBeast, and Greg debated banning nukes. Enraged, Lucius threw an impulse grenade across the table.' },
+          { type: "scene", label: "Illustration", caption: "Lucius erupts in fury at the conference table." },
+          { type: "p", text: 'Everyone bounced off the Buhwuh Bank rain cover except Momma Utz, and news arrived that the Pope had fallen. Lucius announced the Killing Party on CNN.' }
+        ]
+      },
+      {
+        kicker: "Chapter 4",
+        title: "LOVE",
+        blocks: [
+          { type: "p", text: 'Chased by a giant blue puma into the sewers, Greg was pulled out by Lucius with a marriage ring—only for a shirtless MrBeast to flirt along the beach and demand a divorce.' },
+          { type: "scene", label: "Illustration", caption: "Greg and a shirtless MrBeast jog along the shoreline at sunset." },
+          { type: "p", text: 'After divorcing Lucius and confronting MrBeast with a mythic havoc pump, Greg embraced his own ruthlessness and secured a 51–49 majority.' }
+        ]
+      },
+      {
+        kicker: "Chapter 5",
+        title: "(The) Colosseum",
+        blocks: [
+          { type: "p", text: 'Struggling with leadership, Greg named a young citizen named Tray as civilian ambassador. Meanwhile, east of COLISEUM CITY, Raisencloth hoisted giant bricks to rebuild a coliseum for his son, Biba.' },
+          { type: "scene", label: "Illustration", caption: "Cranes raise massive bricks over the rising coliseum." }
+        ]
+      },
+      {
+        kicker: "Chapter 6",
+        title: "Out with the Old, In with the New",
+        blocks: [
+          { type: "p", text: 'Charles and Tujak designed a colossal $269 quadrillion FRED bunker beneath the mountain, complete with slate headquarters, a gold-and-diamond room, a temple, and a cyber-bus highway.' },
+          { type: "scene", label: "Blueprint", caption: "Cross-section of the 24-room headquarters, gold chamber, and mountain bunker." }
+        ]
+      },
+      {
+        kicker: "Chapter 7",
+        title: "A Rebel(lion) in the Making",
+        blocks: [
+          { type: "p", text: 'Greg delivered an informal speech promising free money and the Manifesto of MrBeast, only to find citizens worshipping a statue of Tommy.' },
+          { type: "scene", label: "Illustration", caption: "Inside the subterranean lab where Greg faces a high-stakes Minecraft 1v1 against Devian." },
+          { type: "p", text: 'Winning the Bedrock 1v1 by half a heart saved Greg as the Tommy religion spread across the rebellion.' }
+        ]
+      },
+      {
+        kicker: "Chapter 8",
+        title: "A (Dysfunctional) House Divided Against Itself",
+        blocks: [
+          { type: "p", text: 'Tensions over Skibidi Lake and territory disputes boiled over when Jimmy demanded merging COLISEUM CITY into the BLUE PUMA CLAN.' },
+          { type: "scene", label: "Illustration", caption: "MrBeast points and shouts an ultimatum in the streets." },
+          { type: "p", text: 'Charles, Barbara, and Tray rejected the annexation, setting a 4 PM deadline in the southern city wastes.' }
+        ]
+      },
+      {
+        kicker: "Chapter 9",
+        title: "The ULTIMATE Wedding",
+        blocks: [
+          { type: "p", text: 'Following Seraphon\'s prophecy, Greg proposed to Barbara with a strawberry Ring Pop and rushed to the Tommy Temple as Raisencloth, Lucius, and MrBeast crashed the ceremony.' },
+          { type: "scene", label: "Illustration", caption: "King Greg in the throne room with a disguised visitor." },
+          { type: "quote", text: '"Take a chance, take a bite, / Let the raisin bring delight! / You might think it\'s just a snack, / But it\'s the peace the world can\'t lack!"' },
+          { type: "p", text: 'Seraphon\'s raisin cookies melted everyone\'s hostility—even MrBeast\'s. Greg abolished the government in favor of anarchy and love, smiling as he declared, "I\'m never going to play Minecraft again."' }
+        ]
+      }
+    ];
+    let currentIndex = Number(localStorage.getItem("contourism_b3_ch") || 0);
+    let fontSize = Number(localStorage.getItem("contourism_b3_font") || 18);
+    const tocList = document.getElementById("tocList"), container = document.getElementById("chapterContainer"), counter = document.getElementById("chapterCounter"), progressBar = document.getElementById("progressBar"), pageCard = document.querySelector(".page-card");
+    function renderToc() { tocList.innerHTML = ""; BOOK.forEach((ch, idx) => { const b = document.createElement("button"); b.className = "toc-item" + (idx === currentIndex ? " active" : ""); b.textContent = `${ch.kicker}: ${ch.title}`; b.onclick = () => goToChapter(idx); tocList.appendChild(b); }); }
+    function renderChapter(idx) {
+      currentIndex = Math.max(0, Math.min(BOOK.length - 1, idx));
+      localStorage.setItem("contourism_b3_ch", currentIndex);
+      const ch = BOOK[currentIndex];
+      let html = `<div class="chapter-header"><div class="chapter-kicker">${ch.kicker}</div><h2 class="chapter-title">${ch.title}</h2></div>`;
+      for (const b of ch.blocks) {
+        if (b.type === "p") html += `<p>${b.text}</p>`;
+        if (b.type === "quote") html += `<blockquote><p>${b.text}</p></blockquote>`;
+        if (b.type === "scene") html += `<figure class="scene-card"><div class="badge">${b.label}</div><figcaption>${b.caption}</figcaption></figure>`;
+      }
+      container.innerHTML = html;
+      counter.textContent = `${currentIndex + 1} / ${BOOK.length}`;
+      document.getElementById("prevChapter").disabled = currentIndex === 0;
+      document.getElementById("nextChapter").disabled = currentIndex === BOOK.length - 1;
+      renderToc(); window.scrollTo({ top: 0, behavior: "smooth" }); updateProgress();
+    }
+    function goToChapter(idx) { renderChapter(idx); if (window.innerWidth <= 860) document.getElementById("toc").classList.add("collapsed"); }
+    function updateProgress() { const h = document.documentElement.scrollHeight - window.innerHeight; progressBar.style.width = `${h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0}%`; }
+    function applyFont() { pageCard.style.fontSize = `${fontSize}px`; localStorage.setItem("contourism_b3_font", fontSize); }
+    document.getElementById("prevChapter").onclick = () => goToChapter(currentIndex - 1);
+    document.getElementById("nextChapter").onclick = () => goToChapter(currentIndex + 1);
+    document.getElementById("toggleToc").onclick = () => { const t = document.getElementById("toc"), l = document.getElementById("layout"); t.classList.toggle("collapsed"); l.classList.toggle("toc-hidden", t.classList.contains("collapsed")); };
+    document.getElementById("fontUp").onclick = () => { fontSize = Math.min(26, fontSize + 1); applyFont(); };
+    document.getElementById("fontDown").onclick = () => { fontSize = Math.max(14, fontSize - 1); applyFont(); };
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => { btn.onclick = () => { document.documentElement.setAttribute("data-theme", btn.dataset.themeBtn); document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("active", b === btn)); }; });
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("keydown", e => { if (e.key === "ArrowLeft") goToChapter(currentIndex - 1); if (e.key === "ArrowRight") goToChapter(currentIndex + 1); });
+    applyFont(); renderChapter(currentIndex);
+  </script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sepia">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConTWOism — Book Reader</title>
+  <style>
+    :root {
+      --bg: #f6f1e7; --surface: #fbf8f2; --surface-2: #ede5d5;
+      --text: #221f1b; --muted: #665e53; --accent: #6d28d9;
+      --accent-soft: rgba(109, 40, 217, 0.12); --border: rgba(34, 31, 27, 0.14);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08); --font-size: 18px; --measure: 68ch;
+    }
+    [data-theme="light"] {
+      --bg: #f4f5f7; --surface: #ffffff; --surface-2: #eef0f4;
+      --text: #181a1f; --muted: #5c6370; --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.1); --border: rgba(24, 26, 31, 0.12);
+    }
+    [data-theme="dark"] {
+      --bg: #121316; --surface: #191b20; --surface-2: #23262d;
+      --text: #eceae4; --muted: #a3a098; --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16); --border: rgba(236, 234, 228, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Georgia", "Times New Roman", serif; line-height: 1.75; }
+    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; z-index: 100; }
+    .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; }
+    header.topbar {
+      position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 20px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font-family: system-ui, -apple-system, sans-serif;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .book-title-mini { font-weight: 700; font-size: 0.95rem; }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.85rem; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 58px); }
+    aside.toc {
+      position: sticky; top: 58px; height: calc(100vh - 58px); overflow-y: auto; padding: 20px 14px;
+      border-right: 1px solid var(--border); background: var(--surface); font-family: system-ui, -apple-system, sans-serif;
+    }
+    aside.toc.collapsed { display: none; }
+    .layout.toc-hidden { grid-template-columns: 1fr; }
+    .toc h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 8px 12px; }
+    .toc-item { display: block; width: 100%; text-align: left; background: transparent; border: none; border-radius: 8px; padding: 9px 10px; margin-bottom: 4px; font-size: 0.9rem; }
+    .toc-item:hover { background: var(--surface-2); }
+    .toc-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    main.reader { padding: 36px 24px 80px; }
+    .page-card {
+      max-width: calc(var(--measure) + 8ch); margin: 0 auto; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 56px); font-size: var(--font-size);
+    }
+    .cover-banner { text-align: center; padding: 24px 16px 36px; margin-bottom: 36px; border-bottom: 1px solid var(--border); }
+    .cover-banner .imprint { font-family: system-ui, sans-serif; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; }
+    .cover-banner h1 { margin: 10px 0 8px; font-size: clamp(2rem, 4.5vw, 3rem); }
+    .cover-banner .authors { color: var(--muted); }
+    .chapter-header { margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .chapter-kicker { font-family: system-ui, sans-serif; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .chapter-title { margin: 6px 0 0; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+    p { margin: 0 0 1.15em; text-indent: 1.4em; }
+    figure.scene-card { margin: 1.8em 0; padding: 18px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-2); text-align: center; font-family: system-ui, sans-serif; }
+    figure.scene-card .badge { display: inline-block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+    figure.scene-card figcaption { color: var(--muted); font-size: 0.9rem; }
+    .chapter-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); font-family: system-ui, sans-serif; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside.toc { position: fixed; left: 0; top: 58px; width: 270px; z-index: 60; box-shadow: var(--shadow); }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="toggleToc">☰ Chapters</button>
+      <span class="book-title-mini">ConTWOism</span>
+    </div>
+    <div class="topbar-right">
+      <button id="fontDown">A-</button>
+      <button id="fontUp">A+</button>
+      <button data-theme-btn="light">Light</button>
+      <button data-theme-btn="sepia" class="active">Sepia</button>
+      <button data-theme-btn="dark">Dark</button>
+    </div>
+  </header>
+  <div class="layout" id="layout">
+    <aside class="toc" id="toc"><h2>Contents</h2><div id="tocList"></div></aside>
+    <main class="reader">
+      <article class="page-card">
+        <section class="cover-banner">
+          <div class="imprint">A CLE Publishing Release</div>
+          <h1>ConTWOism</h1>
+          <div class="authors">By Ca Gregory, L Gregory, E Hutchinson</div>
+        </section>
+        <div id="chapterContainer"></div>
+        <nav class="chapter-nav">
+          <button id="prevChapter">← Previous Chapter</button>
+          <span id="chapterCounter" style="align-self:center;color:var(--muted);font-size:0.9rem;"></span>
+          <button id="nextChapter">Next Chapter →</button>
+        </nav>
+      </article>
+    </main>
+  </div>
+  <script>
+    const BOOK = [
+      {
+        kicker: "Chapter 1",
+        title: "Resistance",
+        blocks: [
+          { type: "p", text: ' "Come join the resistance," Fred said one morning in the middle of their Fortnite game. "Haha funny Fortnite joke." Greg said. "I\'m serious. Come with me."' },
+          { type: "p", text: "It had been a long time since the last contourism had occurred. The Purple Party was more powerful than ever and was more corrupt than ever. They committed many controversial reforms, like removing the entire healthcare system because they were so fed up with failing to reform it. Their biggest offense, however, was bringing contourism back following the backlash of the last one. For four years, contourism never took place. The last one resulted in the pros and cons both refusing to fight over agreement of the corruption of the purple party, but the crowd in the colosseum rushed them and killed all of them. At least that's what they thought. Fred survived. And, since the last one ended, he had been organizing an underground society, knowing the society could be used to destroy the purple party from the inside when they inevitably decided to bring it back." },
+          { type: "p", text: ' "I guess. Take me to the bunker." Greg said, scared of what awaited him. They both hopped into the back of a car with a driver who refused to go by name, and made their way to the bunker in COLOSSEUM CITY. "So, what\'s your name?" Greg asked the driver. He looked really sketch, so Greg stuttered and refused eye contact. "I refuse to tell anyone, that is my business and my business ONLY." The driver said. Greg began to get nervous over this.' },
+          { type: "p", text: ' "So h- how have have things been going?" Greg asked awkwardly to Fred, sweating profusely. "Just been staring at some walls--" Fred did not finish his sentence because a sniper had shot him through the window. The snipe didn\'t look too bad, just a shot that skimmed his ear, but because healthcare had been removed by the government, he would have to just bleed out and die. "Well, that sucks." Greg said, sweating way more because this was really awkward. "Well, I guess before you die, I just want to know a few things. Why do you care about saving the pros and the cons?" "Cuz I just hate the purple party. If we destroy their plans the purple party gets less support."' },
+          { type: "p", text: ' "Well, this is awkward. (5 seconds of silence with them both avoiding eye contact.) Do you think you\'ll survive?" Greg asked in a pool of sweat. "I\'ve survived hundreds of bullets before. I have dodged 250 shots directly on from an ar-15 before. I got this..." Greg saw two people start to fly around the car. They looked really cool so he avoided eye contact at all costs.' },
+          { type: "p", text: ' "HAHAHAHAHAHAHA!!! Any last words, Fred?" He heard the man say. "Vinvinforph? I thought we were chill! Why do you want to kill me?" "I\'m friends with no one. Except Mr Overpowered Man. Because he\'s evil and I like being evil and evil ONLY." Vinvinforph then shot a laser through the car window, vaporizing Fred in front of his own eyes. "I\'ll see you again, Greg." Vinvinforph said, flying away.' },
+          { type: "p", text: "Greg was confused on how Vinvinforph knew his name. No one did. Then, all the memories rushed to his head. He remembered that Vinvinforph was his bully from when Greg was in elementary school, and that Vinvinforph hated every kid in the class. He hated Greg the most because he was so good at football. One time, he even punched him. Of course, Greg told his parents, and the last word he heard from Vinvinforph was that he would get revenge some day. Unfortunately, Vinvinforph in his high school years really, REALLY tried to be good at Football. Vinvinforph was terrible at football, though, and he began to hate everyone he saw because he knew they would be better at Football than him. Greg was part of the varsity team, so Vinvinforph hated him with all his might. In the meantime, Greg made it into the base. He was scared, knowing that Vinvinforph would be trying his best to destroy anything he did- And also that he would have to interact with a bunch of other people. That scared him deeply." }
+        ]
+      },
+      {
+        kicker: "Chapter 2",
+        title: "A Moist Darkness Turns F.R.E.D.",
+        blocks: [
+          { type: "p", text: 'As Greg and his newfound friend continue through the woods, the tall pines spiraling towards the heavens, they come upon an odd structure. It is square in frame, thick, metal walls joining together by way of a domed roof. "What is this place?" Greg asks, approaching the structure carefully. "Beats me!"' },
+          { type: "p", text: 'The two inspect the building, knocking carefully to produce hollow echoes. Surely there\'s a door somewhere around here. Not a second later, Greg\'s mystery friend shouts above the rushing river. "It\'s over here!" And there it is. A door, well, kind of. It\'s a thin metal sheet, covered in leaves and twigs, pushed to the side to reveal a large hole. Through whatever light seeps in, the two see it immediately drops into a dark staircase.' },
+          { type: "p", text: ' "Well, we have no choice," Greg begins, his leg pushing into the darkness. "We can\'t stay out here forever." His friend turns around in horror, his face pale and thin. "Are you crazy?! Who knows what could be down there!" "Well who knows could be up here, too!" His friend pauses, nodding his head reluctantly in final agreement. The two descended.' },
+          { type: "p", text: "It's muggy, moist even, as the two carefully climbed down the flight of stairs. The only light left available streaming from the top. Fear creeps into their minds, sweat streaming from their foreheads in rapid succession. But, quickly, that fear turns into confusion. As they reach the bottom, LED lights cut on quickly, illuminating a large room cascading forward as far as their eyes can see. Cybertrucks line the walls, ar-15s laying on every table they can make out. But what's worse, PEOPLE were down there!" },
+          { type: "p", text: ' "WHO ARE YOU?!" A man calls, cocking his gun and aiming it at the duo. Quickly they become surrounded. The two drop to the ground, raising their hands over their bowed heads. Greg\'s thick black hair completely hides his face, but his bald friend reveals his panic easily. "WE\'RE INNOCENT!" Greg calls, "WE DID NOTHING WRONG WE JUST ARE LOST WE HAVE NO CLUE PLEASE SPARE US!" "Get up," The guard commands, grabbing their arms and yanking them up. "I\'m taking you to the boss."' },
+          { type: "p", text: 'As Greg and his friend are guided through the strange building, the more they start to doubt its existence. Massive tunnels stretch out, cyberBUSES speeding off with man, woman, and child on board. Gigantic ball pits and restaurants also dot the underground landscape, beds laying on the sidewalk for everyone to use. Finally, they are shoved into a doorway, and aftering ascending a small staircase, walk into some sort of conference room. "Jason, who are these people?" A voice demands. The guard pushes Greg and his friend down onto the floor. "They were spying on us." "Please, sir, we aren-" Greg pauses, words failing as he sees who\'s in front of him. "Are you...Fred?"' },
+          { type: "p", text: ' "Yes, I am." Fred says, taking off his sunglasses and pulling out a bubblegum vape. "But, everyone says you died!" Greg\'s friend shouts. "I got over it." The two kneel in awe and wonder, Greg eventually breaking the silence. "What is this place?" Fred smiles. Having been won over by the duo\'s gawking, he lifts them up. "This is the F.R.E.D. The Free Reunion Extraditionary Directive. An underground society tasked with freeing the Pros and Cons up above and sending them back home."' },
+          { type: "p", text: 'Fred takes in a breath, sitting down at a large desk chair. "After the colosseum battle, when my friends were killed, I realized how important it was to get both Pros and Cons out of this wacky place. The Purple Party tricked both sides into thinking the Cons are always bad and the Pros are always good, but that\'s not true. That day, I realized Cons can be good, and that the people of this civilization are the bad ones. We have people in the government, we have people on the streets, we have people in the Contourism, we have them everywhere." "That\'s- wow," Greg begins, awestruck. "I want in." Fred grins. "Ava Sinclair will catch you up."' }
+        ]
+      },
+      {
+        kicker: "Chapter 3",
+        title: "BuildUpXtreme",
+        blocks: [
+          { type: "p", text: 'The bus rattled onward as the sky was still pitch black. Everyone was still wide awake on the pros bus. "I can\'t believe they are really setting us up for failure like this." He said in a dim voice. He was right, some people believed it was bad luck, but the odds for the cons to have had a draft of the absolute strongest people in their camp, it seemed as if the higher-ups were against them. The underground movement seemed like their best, if not, only shot at surviving.' },
+          { type: "p", text: 'A man named Mr. Pepper was overhearing their dialogue. "I heard that there was a bomb planted in the HQ. If they didn\'t deactivate it for another 2 seconds, it would have gone off, and surely destroyed everything the F.R.E.D. movement was fighting for. Greg and the unnamed man stared at each other, wondering if they could trust him. The bus made its way into Contorism territory, through the one way gate. There they could see the newly built COLOSSEUM CITY.' },
+          { type: "p", text: 'As they approached COLOSSEUM CITY, Mr. Pepper was complaining about how badly he needed to use the restroom. "All right, anyone who needs to go pee pee or poo poo do it now, also my name\'s Billy." The bus driver said. Mr. Pepper rushed out, and Greg saw a strange man with a tranquilizer filled with poison stab his neck and then grab him as if helping an old man walk.' },
+          { type: "p", text: 'No one seemed to notice. Greg watched the strange man disappear into the buildings, making out a weird logo on the back of his jacket: a strange blue animal with sharp teeth and a red lighting bolt from his eyes. Reality struck Greg. The sun began to rise; two hours until 9:00 AM. He received his last meal—a Wendy\'s Baconater—got changed into his Contourism suit, and was led out into the colosseum.' },
+          { type: "p", text: ' "Ladies and gentlemen, here are your competitors!" The commentator stated emphatically. There Greg could make out cons like Qarinah, Lilith, Hraefn, Mr. Overpowered man, and Vinvinforph, towering at 14 feet tall and 600lbs. "The hour has finished!" The commentator stated. "3, 2, 1 BEGIN!!!"' }
+        ]
+      },
+      {
+        kicker: "Chapter 4",
+        title: "DRAMA",
+        blocks: [
+          { type: "p", text: 'The landscape for the Contourism map was robust. There was a desert, the woods, a city, and a colosseum in the middle of the map where all the real fighting took place. "Listen, I think we should go to the city." Greg said. "I CANNOT go to the city. There\'s FAR too much weed in the cities and I don\'t think I can take it." Mr no-name said. They agreed on the woods.' },
+          { type: "p", text: ' "3, 2, 1, START!" The colosseum rang. Near a creek, Greg asked, "Is water wet?" and when the unnamed man snapped at him, Greg sang the chorus to AJR\'s "DRAMA." Their mutual love of AJR broke the ice.' },
+          { type: "p", text: 'Immediately, Greg spotted Vinvinforph and Mr. Overpowered Man running toward them on foot at 100 miles per hour. Mr. Overpowered Man explained his origin story—how he used to be Mr. Underpowered Man—and lunged for a critical hit, missing and losing the high ground. Greg and the unnamed man screamed the lyrics to Imagine Dragons\' "HIGHER GROUND" so loudly that Mr. Overpowered Man ran away, partially deaf.' },
+          { type: "p", text: 'By the campfire at night, the unnamed man finally told Greg his name: "Trey." They kissed (Greg still refused eye contact).' }
+        ]
+      },
+      {
+        kicker: "Chapter 5",
+        title: "We Thought We Were Through, But Mr Beast Made Do",
+        blocks: [
+          { type: "p", text: 'Greg stands in the middle of the crossfire, his body keeping Trey and Ava Sinclair from shooting each other. "WAIT WAIT WAIT!" A voice shouts. A man in a tan sun hat, gray pants, and a dark shirt with an odd blue cat struts in: "It\'s Jimmy Donaldson from the BLUE PUMA CLAN!"' },
+          { type: "p", text: 'Jimmy warns that the BLUE PUMA CLAN will remove all support if there\'s a civil war, then speaks the ancient language: "Welute tiria ba\'ldua tiaks!" Ava explains he said he would no longer make YouTube videos if they shot someone. Everyone lowers their weapons and loads civilians into cyberbuses.' },
+          { type: "p", text: 'Kansas feels far away, yet Greg commits himself: "Here and now I commit to living out my days in the F.R.E.D., saving those from facing the same fate I got away from."' }
+        ]
+      },
+      {
+        kicker: "Chapter 6",
+        title: "Internal Hardships Leads to a Mexican Standoff Between Vinvinforph and Mr. Overpowered Man",
+        blocks: [
+          { type: "p", text: ' "Run! Run while you still can!" Mr. Beast said as Greg and Trey ran for their lives. Approaching the colosseum, they heard Vinvinforph and Mr. Overpowered Man arguing on the megatron about loyalty, power, and Mr. Overpowered Man\'s 12:00 PM cancer ability.' },
+          { type: "p", text: 'They agreed to a Mexican standoff with the commentator. Vinvinforph shot at the commentator, Mr. Overpowered Man shot him, and the alliance was remade. Soon, the crowd spotted Greg and Trey, forcing them to retreat toward the underground movement.' }
+        ]
+      },
+      {
+        kicker: "Chapter 7",
+        title: "MrBeast Challenge GONE WRONG",
+        blocks: [
+          { type: "p", text: 'Greg and Trey were trapped in their bunker as the Contourists surrounded the doors. A video call from MrBeast—who in 2065 had 70 quintillion subscribers—offered a deal: sacrifice one of them for a video, or face his followers.' },
+          { type: "p", text: 'Trey volunteered. In MrBeast\'s 100-trial video, Trey failed the subscription check, and the crowd tore him apart. At Trey\'s funeral, Greg sang, "Time goes BYYYYYYYY and still I am stuck on you," then decided to rush the colosseum for its infinite power source.' }
+        ]
+      },
+      {
+        kicker: "Chapter 8",
+        title: "The Fight of Poker and Buses and Guns",
+        blocks: [
+          { type: "p", text: 'As the Con Resistance breached the bunker, Greg challenged Vinvinforph and six cons to poker. With a full house of aces and threes, Greg won the ULTIMATE JACKPOT as Jimmy Donaldson arrived with ten million dollars.' },
+          { type: "p", text: 'When the cons rushed him, Greg flipped the table, grabbed a double-barrel shotgun, and activated his waterbending mythic. Vinvinforph called for a final, no-mythics, no-guns duel at 10 AM in COLOSSEUM CITY.' }
+        ]
+      },
+      {
+        kicker: "Chapter 9",
+        title: "The Final Fight, the First Battle",
+        blocks: [
+          { type: "p", text: 'Operation F.R.E.D. launched inside the stadium as Eltinandy watched from the stands. Vinvinforph intercepted the syringe and injected himself, growing 300 feet tall and 10,000 pounds.' },
+          { type: "p", text: 'Greg fought off six cons as MrBeast bombed the turrets from above. At 12:00 and 59.999 seconds, Mr. Overpowered Man touched Vinvinforph, triggering the cancer that brought the giant down. MrBeast and Lilith kissed under the fog of war.' },
+          { type: "scene", label: "Twist Reveal", caption: 'A bomb vaporized Eltinandy, and Greg\'s mysterious friend finally revealed his name: "I am Sir Charles Denmark, the son of Eltinandy."' }
+        ]
+      }
+    ];
+    let currentIndex = Number(localStorage.getItem("contourism_b2_ch") || 0);
+    let fontSize = Number(localStorage.getItem("contourism_b2_font") || 18);
+    const tocList = document.getElementById("tocList"), container = document.getElementById("chapterContainer"), counter = document.getElementById("chapterCounter"), progressBar = document.getElementById("progressBar"), pageCard = document.querySelector(".page-card");
+    function renderToc() { tocList.innerHTML = ""; BOOK.forEach((ch, idx) => { const b = document.createElement("button"); b.className = "toc-item" + (idx === currentIndex ? " active" : ""); b.textContent = `${ch.kicker}: ${ch.title}`; b.onclick = () => goToChapter(idx); tocList.appendChild(b); }); }
+    function renderChapter(idx) {
+      currentIndex = Math.max(0, Math.min(BOOK.length - 1, idx));
+      localStorage.setItem("contourism_b2_ch", currentIndex);
+      const ch = BOOK[currentIndex];
+      let html = `<div class="chapter-header"><div class="chapter-kicker">${ch.kicker}</div><h2 class="chapter-title">${ch.title}</h2></div>`;
+      for (const b of ch.blocks) {
+        if (b.type === "p") html += `<p>${b.text}</p>`;
+        if (b.type === "scene") html += `<figure class="scene-card"><div class="badge">${b.label}</div><figcaption>${b.caption}</figcaption></figure>`;
+      }
+      container.innerHTML = html;
+      counter.textContent = `${currentIndex + 1} / ${BOOK.length}`;
+      document.getElementById("prevChapter").disabled = currentIndex === 0;
+      document.getElementById("nextChapter").disabled = currentIndex === BOOK.length - 1;
+      renderToc(); window.scrollTo({ top: 0, behavior: "smooth" }); updateProgress();
+    }
+    function goToChapter(idx) { renderChapter(idx); if (window.innerWidth <= 860) document.getElementById("toc").classList.add("collapsed"); }
+    function updateProgress() { const h = document.documentElement.scrollHeight - window.innerHeight; progressBar.style.width = `${h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0}%`; }
+    function applyFont() { pageCard.style.fontSize = `${fontSize}px`; localStorage.setItem("contourism_b2_font", fontSize); }
+    document.getElementById("prevChapter").onclick = () => goToChapter(currentIndex - 1);
+    document.getElementById("nextChapter").onclick = () => goToChapter(currentIndex + 1);
+    document.getElementById("toggleToc").onclick = () => { const t = document.getElementById("toc"), l = document.getElementById("layout"); t.classList.toggle("collapsed"); l.classList.toggle("toc-hidden", t.classList.contains("collapsed")); };
+    document.getElementById("fontUp").onclick = () => { fontSize = Math.min(26, fontSize + 1); applyFont(); };
+    document.getElementById("fontDown").onclick = () => { fontSize = Math.max(14, fontSize - 1); applyFont(); };
+    document.querySelectorAll("[data-theme-btn]").forEach(btn => { btn.onclick = () => { document.documentElement.setAttribute("data-theme", btn.dataset.themeBtn); document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("active", b === btn)); }; });
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("keydown", e => { if (e.key === "ArrowLeft") goToChapter(currentIndex - 1); if (e.key === "ArrowRight") goToChapter(currentIndex + 1); });
+    applyFont(); renderChapter(currentIndex);
+  </script>
+</body>
+</html>
